@@ -1,100 +1,1176 @@
 ---
-// Waline 评论区。后端在独立子域名 comment.zkl2333.com。
-// 合规策略（个人备案禁止评论交互）：挂载前先探测后端，连不上
-// （如关闭 Waline docker）就彻底移除评论区——不显示空框、报错或
-// 任何残留，与“没有评论功能”完全一致。一关 docker 即自动隐身。
+// 极简无头类 X 对话流评论组件，对接 comment.zkl2333.com Waline API。
 ---
 
-<div id="waline" class="mt-12" data-pagefind-ignore hidden></div>
+<xfz-comments class="x-root block max-w-3xl data-[ready]:mt-12" data-pagefind-ignore>
+	<section class="x-panel" hidden aria-label="评论区">
+		<div
+			class="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-[var(--color-border)] pb-2.5"
+		>
+			<div class="flex items-center gap-2">
+				<span class="section-head__dot !translate-y-0" aria-hidden="true"></span>
+				<h2 class="text-accent-2 text-base leading-tight font-bold" data-r>评论</h2>
+				<span
+					class="x-cnt bg-[var(--color-accent-soft)] text-accent rounded-full px-2 py-0.5 text-xs font-bold tabular-nums"
+					data-r
+					hidden></span>
+			</div>
+			<div class="ml-auto flex flex-wrap items-center gap-1.5">
+				<div class="flex items-center gap-0.5" role="group" aria-label="排序方式" data-r>
+					<button
+						type="button"
+						class="x-sort text-muted hover:text-accent-2 aria-pressed:text-accent-2 aria-pressed:after:bg-accent relative px-1.5 py-0.5 text-xs font-medium aria-pressed:font-bold aria-pressed:after:absolute aria-pressed:after:inset-x-1.5 aria-pressed:after:-bottom-0.5 aria-pressed:after:h-0.5 aria-pressed:after:rounded-full aria-pressed:after:content-['']"
+						data-sort="insertedAt_desc"
+						aria-pressed="true">最新</button
+					>
+					<button
+						type="button"
+						class="x-sort text-muted hover:text-accent-2 aria-pressed:text-accent-2 aria-pressed:after:bg-accent relative px-1.5 py-0.5 text-xs font-medium aria-pressed:font-bold aria-pressed:after:absolute aria-pressed:after:inset-x-1.5 aria-pressed:after:-bottom-0.5 aria-pressed:after:h-0.5 aria-pressed:after:rounded-full aria-pressed:after:content-['']"
+						data-sort="insertedAt_asc"
+						aria-pressed="false">最早</button
+					>
+					<button
+						type="button"
+						class="x-sort text-muted hover:text-accent-2 aria-pressed:text-accent-2 aria-pressed:after:bg-accent relative px-1.5 py-0.5 text-xs font-medium aria-pressed:font-bold aria-pressed:after:absolute aria-pressed:after:inset-x-1.5 aria-pressed:after:-bottom-0.5 aria-pressed:after:h-0.5 aria-pressed:after:rounded-full aria-pressed:after:content-['']"
+						data-sort="like_desc"
+						aria-pressed="false">最热</button
+					>
+				</div>
+				<span class="h-3 w-px bg-[var(--color-border)]" aria-hidden="true"></span>
+				<div class="flex flex-wrap items-center gap-1" data-r></div>
+				<div class="x-help group/h relative flex items-center" data-r data-open="0">
+					<button
+						type="button"
+						class="x-q text-muted group-hover/h:border-accent group-hover/h:text-accent group-focus-within/h:border-accent group-focus-within/h:text-accent group-data-[open=1]/h:border-accent group-data-[open=1]/h:text-accent inline-flex size-5 items-center justify-center rounded-full border border-[var(--color-border)] text-xs font-semibold group-hover/h:bg-[var(--color-accent-soft)] group-focus-within/h:bg-[var(--color-accent-soft)] group-data-[open=1]/h:bg-[var(--color-accent-soft)]"
+						aria-label="回复说明"
+						aria-expanded="false"
+						aria-describedby="x-tip">?</button
+					>
+					<div
+						id="x-tip"
+						class="x-pop absolute end-0 top-[calc(100%+0.45rem)] z-30 hidden w-[min(18rem,80vw)] rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-2.5 text-xs leading-relaxed shadow-md group-hover/h:block group-focus-within/h:block group-data-[open=1]/h:block"
+						role="tooltip"
+					>
+						免登录即可发表回复；填写邮箱可自动匹配头像并接收回复邮件通知，邮箱地址不会公开，支持行内代码与链接格式
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="x-dock border-b border-[var(--color-border)] empty:hidden" data-r>
+			<form
+				class="x-form x-unit group grid grid-cols-[var(--x-ava)_minmax(0,1fr)] gap-x-3 py-3 in-[.x-thread]:pt-2 in-[.x-thread]:pb-3.5"
+				data-r
+				data-open="0"
+				novalidate
+			>
+				<div class="x-rail flex flex-col items-center">
+					<div class="x-ava" data-r></div>
+				</div>
+				<div
+					class="x-fmain flex min-h-[var(--x-ava)] min-w-0 items-center gap-3 group-data-[open=1]:flex-col group-data-[open=1]:items-stretch group-data-[open=1]:gap-0"
+				>
+					<div
+						class="x-reply text-muted mb-1 flex items-center justify-between gap-2 text-xs"
+						data-r
+						hidden
+					>
+						<span>回复 <strong class="text-accent font-semibold" data-r></strong></span>
+						<button type="button" class="x-tbtn text-muted hover:text-accent px-1.5 py-0.5 text-xs" data-r
+							>取消</button
+						>
+					</div>
+
+					<textarea
+						class="x-ta placeholder:text-muted/80 h-6 w-full flex-1 resize-none overflow-hidden text-[0.94rem] leading-6 whitespace-nowrap outline-none group-data-[open=1]:min-h-14 group-data-[open=1]:flex-none group-data-[open=1]:overflow-y-auto group-data-[open=1]:pt-1 group-data-[open=1]:pb-1.5 group-data-[open=1]:leading-relaxed group-data-[open=1]:whitespace-pre-wrap"
+						data-r
+						name="comment"
+						rows="1"
+						placeholder="发布你的回复"
+						aria-label="回复内容"></textarea>
+
+					<div
+						class="x-guest mt-0.5 grid grid-cols-2 items-center gap-y-1.5 border-t border-[var(--color-border)] pt-1.5 sm:grid-cols-[1fr_1.2fr_1.2fr]"
+						data-r
+						hidden
+					>
+						<input
+							class="x-in placeholder:text-muted/80 w-full min-w-0 py-1 pe-2 text-[0.83rem] outline-none"
+							data-r
+							type="text"
+							name="nick"
+							placeholder="昵称"
+							autocomplete="name"
+							aria-label="昵称"
+							required
+						/>
+						<input
+							class="x-in placeholder:text-muted/80 w-full min-w-0 border-s border-[var(--color-border)] py-1 ps-2.5 pe-2 text-[0.83rem] outline-none"
+							data-r
+							type="email"
+							name="email"
+							placeholder="邮箱"
+							autocomplete="email"
+							aria-label="邮箱"
+							required
+						/>
+						<input
+							class="x-in placeholder:text-muted/80 col-span-full w-full min-w-0 border-t border-dashed border-[var(--color-border)] pt-1.5 text-[0.83rem] outline-none sm:col-auto sm:border-s sm:border-t-0 sm:border-solid sm:py-1 sm:ps-2.5"
+							data-r
+							type="url"
+							name="url"
+							placeholder="网站"
+							autocomplete="url"
+							aria-label="个人网站"
+						/>
+					</div>
+
+					<div
+						class="x-foot flex items-center justify-between gap-2 group-data-[open=1]:mt-1.5 group-data-[open=1]:border-t group-data-[open=1]:border-[var(--color-border)] group-data-[open=1]:pt-2"
+					>
+						<div
+							class="x-foot-l flex min-w-0 items-center group-data-[open=0]:group-not-data-[msg=1]:hidden"
+						>
+							<p
+								class="x-msg text-muted text-xs data-[err=1]:font-semibold data-[err=1]:text-[oklch(58%_0.19_25)]"
+								data-r
+								aria-live="polite"
+							></p>
+							<kbd
+								class="x-kbd text-muted hidden font-mono text-xs opacity-75 group-data-[msg=1]:!hidden group-data-[open=0]:!hidden sm:inline"
+								data-r>⌘↵</kbd
+							>
+						</div>
+						<button
+							type="submit"
+							class="x-sub bg-accent text-global-bg shrink-0 rounded-full px-4 py-1.5 text-xs font-bold opacity-75 hover:opacity-100 disabled:opacity-55 group-data-[open=1]:opacity-100"
+							data-r
+						>
+							回复
+						</button>
+					</div>
+				</div>
+			</form>
+		</div>
+
+		<div data-r></div>
+		<div class="mt-4 flex justify-center">
+			<button
+				type="button"
+				class="btn btn--ghost x-more-btn rounded-full px-5 py-1.5 text-xs"
+				data-r
+				hidden>展开更多回复</button
+			>
+		</div>
+	</section>
+</xfz-comments>
 
 <script>
-	import { init } from "@waline/client";
-	import "@waline/client/style";
+	const API = "https://comment.zkl2333.com";
+	const META_K = "xfz_comment_meta";
+	const USER_K = "WALINE_USER";
+	const LIKE_K = "xfz_liked";
+	const SAFE = /^(?:p|br|code|pre|strong|b|em|i|del|s|blockquote|ul|ol|li|a)$/;
+	const MAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+	const doc = document;
+	const parser = new DOMParser();
 
-	const serverURL = "https://comment.zkl2333.com";
-	const el = document.querySelector<HTMLElement>("#waline");
+	const P_VER = "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm5 8-6 6-3-3 1.4-1.4L11 13.2l4.6-4.6Z";
+	const P_PIN = "M15 3l6 6-4 2-3 3 1 5-5-5-5 5-1-1 5-5-5-5 5 1 3-3z";
+	const P_REP = "M4 11.5a8 7.5 0 1 1 4.6 6.8L4.3 20l1.2-3.7A7 7 0 0 1 4 11.5Z";
+	const P_LIKE = "M12 20 5 13.4A4.7 4.7 0 0 1 11.6 6.7l.4.4.4-.4A4.7 4.7 0 0 1 19 13.4Z";
+	const P_USR = "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8m-7 8a7 7 0 0 1 14 0";
+	const P_DOTS = "M12 5v.1M12 12v.1M12 19v.1";
 
-	void (async () => {
-		if (!el) return;
+	const C_UNIT = "x-unit grid grid-cols-[var(--x-ava)_minmax(0,1fr)] gap-x-3";
+	const C_RAIL = "x-rail flex flex-col items-center";
+	const C_IF = "inline-flex items-center gap-0.5 text-xs";
+	const C_TBTN = "x-tbtn text-muted hover:text-accent px-1.5 py-0.5 text-xs";
+
+	interface CommentItem {
+		objectId: number | string;
+		pid?: number | string;
+		rid?: number | string;
+		nick: string;
+		link?: string;
+		avatar?: string;
+		addr?: string;
+		comment: string;
+		like?: number;
+		time?: number;
+		insertedAt?: string;
+		sticky?: number | boolean;
+		status?: string;
+		type?: string;
+		at?: string;
+		reply_user?: { nick?: string };
+		children?: CommentItem[];
+	}
+
+	interface UserInfo {
+		display_name?: string;
+		email?: string;
+		url?: string;
+		token?: string;
+		avatar?: string;
+		type?: string;
+	}
+
+	function md5(str: string): string {
+		const b = new TextEncoder().encode(str);
+		const n = b.length;
+		const w = (((n + 8) >> 6) + 1) * 16;
+		const x = new Uint32Array(w);
+		for (let i = 0; i < n; i++) x[i >> 2]! |= b[i]! << ((i & 3) * 8);
+		x[n >> 2]! |= 0x80 << ((n & 3) * 8);
+		x[w - 2] = n * 8;
+		x[w - 1] = n / 0x20000000;
+		const S = [7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21];
+		const st = new Uint32Array([1732584193, -271733879, -1732584194, 271733878]);
+		for (let i = 0; i < w; i += 16) {
+			let a = st[0]!;
+			let bb = st[1]!;
+			let c = st[2]!;
+			let d = st[3]!;
+			for (let j = 0; j < 64; j++) {
+				const q = j >> 4;
+				const f = [(bb & c) | (~bb & d), (d & bb) | (~d & c), bb ^ c ^ d, c ^ (bb | ~d)][q]!;
+				const s = S[q * 4 + (j & 3)]!;
+				const u =
+					(a +
+						f +
+						((Math.abs(Math.sin(j + 1)) * 4294967296) >>> 0) +
+						x[i + ([j, 5 * j + 1, 3 * j + 5, 7 * j][q]! & 15)]!) >>>
+					0;
+				[a, d, c, bb] = [d, c, bb, (bb + ((u << s) | (u >>> (32 - s)))) >>> 0];
+			}
+			st[0]! += a;
+			st[1]! += bb;
+			st[2]! += c;
+			st[3]! += d;
+		}
+		return Array.from(new Uint8Array(st.buffer), (v) => v.toString(16).padStart(2, "0")).join("");
+	}
+
+	const sid = (v: unknown) => `${v ?? ""}`;
+	const attr = (e: Element, k: string, v: string) => e.setAttribute(k, v);
+	const cravatar = (s: string) => `https://cn.cravatar.com/avatar/${s}?s=80&d=mp`;
+	const safeUrl = (raw?: string | null, mail = false): string => {
+		const t = (raw ?? "").trim();
+		return (mail ? /^(?:https?:\/\/|mailto:)/i : /^https?:\/\//i).test(t) ? t : "";
+	};
+	const avatarByMail = (mail: string): string => {
+		const t = mail.trim().toLowerCase();
+		if (!MAIL_RE.test(t)) return "";
+		const qq = t.match(/^([1-9]\d{4,10})@qq\.com$/);
+		return qq ? `https://q1.qlogo.cn/g?b=qq&nk=${qq[1]}&s=100` : cravatar(md5(t));
+	};
+	const fixAvatar = (raw?: string): string => {
+		const m = raw?.match(/(?:libravatar\.org|gravatar\.com)\/avatar\/([a-f0-9]{32})/i);
+		return m?.[1] ? cravatar(m[1].toLowerCase()) : safeUrl(raw);
+	};
+
+	const store = <T,>(k: string, v?: T | null): T | undefined => {
 		try {
-			// 探测后端：带超时请求评论接口，确认在线且正常响应
-			const ctrl = new AbortController();
-			const timer = setTimeout(() => ctrl.abort(), 4000);
-			const res = await fetch(
-				`${serverURL}/api/comment?path=${encodeURIComponent(location.pathname)}&pageSize=1&page=1`,
-				{ signal: ctrl.signal, headers: { Accept: "application/json" } },
+			if (v === undefined) return (JSON.parse(localStorage.getItem(k) as string) as T) ?? undefined;
+			if (v === null) localStorage.removeItem(k);
+			else localStorage.setItem(k, JSON.stringify(v));
+			return v ?? undefined;
+		} catch {
+			return undefined;
+		}
+	};
+
+	const h = <K extends keyof HTMLElementTagNameMap>(
+		tag: K | string,
+		cls?: string,
+		kids?: (Node | string)[],
+		props?: Record<string, unknown>,
+	): HTMLElementTagNameMap[K] => {
+		const n = Object.assign(doc.createElement(tag), props) as HTMLElementTagNameMap[K];
+		if (cls) n.className = cls;
+		if (kids) n.append(...kids);
+		return n;
+	};
+
+	const mkSvg = (d: string, cls?: string): SVGSVGElement => {
+		const ns = "http://www.w3.org/2000/svg";
+		const s = doc.createElementNS(ns, "svg");
+		const p = doc.createElementNS(ns, "path");
+		attr(s, "viewBox", "0 0 24 24");
+		attr(s, "aria-hidden", "true");
+		if (cls) attr(s, "class", cls);
+		attr(p, "d", d);
+		return s.append(p), s;
+	};
+
+	const extLink = (href: string, cls?: string, text?: string): HTMLAnchorElement =>
+		h("a", cls, text ? [text] : undefined, {
+			href,
+			target: "_blank",
+			rel: "noreferrer nofollow",
+		});
+
+	const mkBtn = (cls: string, kids: (Node | string)[], onclick: () => void): HTMLButtonElement =>
+		h("button", cls, kids, { type: "button", onclick });
+
+	function sanitize(src: ParentNode, dst: ParentNode): void {
+		for (const c of src.childNodes) {
+			if (c.nodeType === 3) dst.append(c.textContent ?? "");
+			else if (c.nodeType === 1) {
+				const e = c as Element;
+				const tag = e.tagName.toLowerCase();
+				if (!SAFE.test(tag)) dst.append(e.textContent ?? "");
+				else if (tag === "a") {
+					const u = safeUrl(e.getAttribute("href"), true);
+					const a = u ? extLink(u) : dst;
+					sanitize(e, a);
+					if (u) dst.append(a);
+				} else {
+					const n = h(tag);
+					if (tag !== "br") sanitize(e, n);
+					dst.append(n);
+				}
+			}
+		}
+	}
+
+	const fillAvatar = (wrap: HTMLElement, src: string, nick: string, usrIcon = false): void => {
+		const fb = () => nick.trim()[0]?.toUpperCase() || (usrIcon ? mkSvg(P_USR) : "匿");
+		wrap.replaceChildren(
+			src
+				? h("img", "size-full object-cover", undefined, {
+						src,
+						alt: "",
+						loading: "lazy",
+						referrerPolicy: "no-referrer",
+						onerror: () => wrap.replaceChildren(fb()),
+					})
+				: fb(),
+		);
+	};
+
+	async function mountComments(host: HTMLElement, signal: AbortSignal): Promise<void> {
+		const panel = host.querySelector<HTMLElement>(".x-panel");
+		if (!panel) return;
+
+		const [
+			titleEl,
+			countEl,
+			sortsEl,
+			authEl,
+			helpWrap,
+			dockEl,
+			formEl,
+			previewEl,
+			replyBar,
+			replyAt,
+			cancelReply,
+			ta,
+			guestRow,
+			nickIn,
+			mailIn,
+			urlIn,
+			msgEl,
+			kbdEl,
+			subEl,
+			listEl,
+			moreEl,
+		] = panel.querySelectorAll<HTMLElement>("[data-r]") as unknown as [
+			HTMLElement,
+			HTMLElement,
+			HTMLElement,
+			HTMLElement,
+			HTMLElement,
+			HTMLElement,
+			HTMLFormElement,
+			HTMLElement,
+			HTMLElement,
+			HTMLElement,
+			HTMLButtonElement,
+			HTMLTextAreaElement,
+			HTMLElement,
+			HTMLInputElement,
+			HTMLInputElement,
+			HTMLInputElement,
+			HTMLElement,
+			HTMLElement,
+			HTMLButtonElement,
+			HTMLElement,
+			HTMLButtonElement,
+		];
+
+		if (/^\/message-board\/?$/.test(location.pathname)) titleEl.textContent = "留言";
+		if (!/Mac|iP/.test(navigator.userAgent)) kbdEl.textContent = "Ctrl ↵";
+
+		let user = store<UserInfo>(USER_K) ?? {};
+		const saved = store<{ nick: string; mail: string; link: string }>(META_K);
+		nickIn.value = saved?.nick ?? "";
+		mailIn.value = saved?.mail ?? "";
+		urlIn.value = saved?.link ?? "";
+
+		const likedSet = new Set<string>((store<unknown[]>(LIKE_K) ?? []).map(sid));
+		const expandedSet = new Set<string>();
+		const threadMap = new Map<string, HTMLElement>();
+
+		let sortBy = "insertedAt_desc";
+		let count = 0;
+		let page = 1;
+		let totalPages = 1;
+		let items: CommentItem[] = [];
+		let replyTarget: { pid: number | string; rid: number | string; at: string } | null = null;
+		let formOpen = false;
+		let armedId = "";
+		let loginAc: AbortController | undefined;
+
+		signal.addEventListener("abort", () => loginAc?.abort());
+
+		const isAdmin = () => user.type === "administrator" && Boolean(user.token);
+		const clearUser = () => {
+			user = {};
+			store(USER_K, null);
+			if (!panel.hidden) {
+				renderAuth();
+				syncPreview();
+				syncForm();
+			}
+		};
+
+		const api = async <T,>(
+			path: string,
+			method = "GET",
+			body?: unknown,
+			timeout = false,
+		): Promise<T> => {
+			const tok = user.token;
+			const headers: Record<string, string> = {};
+			if (tok) headers.Authorization = `Bearer ${tok}`;
+			if (body) headers["Content-Type"] = "application/json";
+			try {
+				const res = await fetch(API + path, {
+					method,
+					headers,
+					body: body ? JSON.stringify(body) : null,
+					signal: timeout ? AbortSignal.any([signal, AbortSignal.timeout(4000)]) : signal,
+				});
+				const json = (await res.json().catch(() => ({}))) as {
+					errno?: number;
+					errmsg?: string;
+					data?: T;
+				};
+				if (!res.ok || json.errno !== 0) {
+					if (tok && (res.status === 401 || res.status === 403 || json.errno === 401)) clearUser();
+					throw new Error(json.errmsg || "");
+				}
+				return json.data as T;
+			} catch (err) {
+				if (tok && method === "GET" && path[5] === "c" && !signal.aborted) {
+					clearUser();
+					return api<T>(path, method, body, timeout);
+				}
+				throw err;
+			}
+		};
+
+		const loadPage = async (p: number, timeout = false, append = false) => {
+			const d = await api<{
+				count?: number;
+				page?: number;
+				totalPages?: number;
+				data?: CommentItem[];
+			}>(
+				`/api/comment?path=${encodeURIComponent(location.pathname)}&pageSize=15&page=${p}&lang=zh-CN&sortBy=${sortBy}`,
+				"GET",
+				undefined,
+				timeout,
 			);
-			clearTimeout(timer);
-			if (!res.ok) throw new Error(`HTTP ${res.status}`);
-			const data = await res.json();
-			if (data && typeof data.errno !== "undefined" && data.errno !== 0) {
-				throw new Error(`Waline errno ${data.errno}`);
+			count = d.count ?? 0;
+			page = d.page ?? p;
+			totalPages = d.totalPages ?? 1;
+			items = append ? [...items, ...(d.data ?? [])] : (d.data ?? []);
+		};
+
+		const sp = new URLSearchParams(location.search);
+		const tk = sp.get("token")?.trim();
+		if (tk) {
+			sp.delete("token");
+			history.replaceState(null, "", `${location.pathname}${sp.size ? `?${sp}` : ""}${location.hash}`);
+			user = { token: tk };
+			const d = await api<UserInfo>("/api/token", "GET", undefined, true).catch(() => null);
+			user = d && typeof d === "object" ? (store(USER_K, { ...d, token: d.token || tk }) ?? {}) : {};
+		}
+
+		try {
+			await loadPage(1, true);
+			if (signal.aborted) return;
+		} catch {
+			return host.remove();
+		}
+
+		function syncForm() {
+			const slot = replyTarget ? threadMap.get(sid(replyTarget.rid)) : dockEl;
+			if (!slot) replyTarget = null;
+			const dest = slot ?? dockEl;
+			if (formEl.parentElement !== dest) dest.append(formEl);
+			const activePid = replyTarget ? sid(replyTarget.pid) : "";
+			for (const b of listEl.querySelectorAll<HTMLElement>(".x-act--r")) {
+				b.dataset.active = b.dataset.pid === activePid ? "1" : "";
+			}
+			const open = formOpen || Boolean(replyTarget) || Boolean(ta.value.trim());
+			formEl.dataset.open = open ? "1" : "0";
+			replyBar.hidden = !replyTarget;
+			replyAt.textContent = replyTarget ? `@${replyTarget.at}` : "";
+			guestRow.hidden = !open || Boolean(user.token);
+			ta.style.height = open ? "auto" : "";
+			if (open) ta.style.height = `${Math.min(Math.max(ta.scrollHeight, 58), 240)}px`;
+		}
+
+		const setMsg = (text = "", err: 0 | 1 | 2 = 0) => {
+			msgEl.textContent = text;
+			msgEl.dataset.err = err && text ? "1" : "";
+			formEl.dataset.msg = text ? "1" : "";
+			if (text && err !== 1) setTimeout(() => msgEl.textContent === text && setMsg(), 3000);
+		};
+
+		function syncPreview() {
+			fillAvatar(
+				previewEl,
+				user.token
+					? fixAvatar(user.avatar) || avatarByMail(user.email ?? "")
+					: avatarByMail(mailIn.value),
+				user.token ? user.display_name || "我" : nickIn.value,
+				true,
+			);
+		}
+
+		const syncMeta = () => {
+			store(META_K, { nick: nickIn.value, mail: mailIn.value, link: urlIn.value });
+			syncPreview();
+		};
+
+		const setReply = (t: typeof replyTarget) => {
+			if (t && replyTarget && sid(t.pid) === sid(replyTarget.pid)) t = null;
+			replyTarget = t;
+			if (t) {
+				formOpen = true;
+				const rk = sid(t.rid);
+				const root = items.find((r) => sid(r.objectId) === rk);
+				if (root && (root.children?.length ?? 0) > 2 && !expandedSet.has(rk)) {
+					expandedSet.add(rk);
+					renderList();
+				} else syncForm();
+				ta.focus();
+				formEl.scrollIntoView({ block: "nearest" });
+			} else {
+				if (!ta.value.trim()) formOpen = false;
+				syncForm();
+			}
+		};
+
+		const mkVerified = () =>
+			h("span", `x-vbadge text-accent ${C_IF} font-bold`, [
+				mkSvg(P_VER, "x-vsvg !size-[15px]"),
+				"博主",
+			]);
+
+		const renderItem = (
+			it: CommentItem,
+			rootId: number | string,
+			child: boolean,
+			replies: number,
+		): HTMLElement => {
+			const idKey = sid(it.objectId);
+			const itemUrl = `/api/comment/${it.objectId}?lang=zh-CN`;
+			const ava = h("span", "x-ava");
+			fillAvatar(ava, fixAvatar(it.avatar), it.nick || "匿名");
+
+			const author = it.nick || "匿名";
+			const href = safeUrl(it.link);
+			const domain = href.match(/^https?:\/\/(?:www\.)?([^/:?#]+)/i)?.[1]?.toLowerCase() ?? "";
+			const nCls = "x-nick text-accent-2 text-sm font-bold";
+
+			const top = h("div", "flex flex-wrap items-center gap-1.5", [
+				href ? extLink(href, `${nCls} hover:underline`, author) : h("span", nCls, [author]),
+			]);
+			if (
+				it.type === "administrator" ||
+				/60aca16aef21bce30ae11f5832a7dd56/i.test(it.avatar ?? "")
+			) {
+				top.append(mkVerified());
+			}
+			if (domain) {
+				top.append(
+					extLink(href, "x-handle text-muted max-w-44 truncate text-xs hover:underline", domain),
+				);
 			}
 
-			// 后端在线 → 显示并挂载评论
-			el.hidden = false;
-			init({
-				el,
-				serverURL,
-				path: location.pathname,
-				lang: "zh-CN",
-				// 深色模式跟随站点主题（Waline 内置监听）
-				dark: "html[data-theme='dark']",
-				// 未登录访客须填写昵称与邮箱，避免空昵称/邮箱匿名评论
-				requiredMeta: ["nick", "mail"],
-				locale: {
-					placeholder: "随便聊点什么吧……（支持 Markdown）",
-				},
+			const dt = new Date(it.time ?? it.insertedAt ?? "");
+			const trail = [
+				(it.addr ?? "").trim().replace(/^(.{2,}?)(?:省|市|.*自治区|特别行政区)$/, "$1"),
+				Number.isNaN(+dt) ? "" : dt.toLocaleDateString("sv").replace(/-/g, "/"),
+			]
+				.filter(Boolean)
+				.join(" · ");
+			if (trail) top.append(h("span", "x-trail text-muted text-xs tabular-nums", [`· ${trail}`]));
+			if (it.sticky) {
+				top.append(
+					h(
+						"span",
+						`text-accent ${C_IF} rounded-full bg-[var(--color-accent-soft)] px-1.5 py-0.5 !text-[11px] font-bold`,
+						[mkSvg(P_PIN, "x-pinsvg !size-3"), "置顶"],
+					),
+				);
+			}
+			if (it.status === "waiting") {
+				top.append(
+					h(
+						"span",
+						"inline-flex rounded-full bg-[var(--color-surface)] px-1.5 py-0.5 text-[11px] font-semibold text-amber-600",
+						["待审核"],
+					),
+				);
+			}
+
+			if (isAdmin()) {
+				const armed = armedId === idKey;
+				top.append(
+					h("div", `ml-auto ${C_IF}`, [
+						...(it.status === "waiting"
+							? [
+									mkBtn(`${C_TBTN} !text-emerald-600`, ["通过"], () => {
+										void api(itemUrl, "PUT", { status: "approved" }).then(
+											() => ((it.status = "approved"), renderList()),
+											() => setMsg("审核失败", 2),
+										);
+									}),
+								]
+							: []),
+						mkBtn(
+							armed ? `${C_TBTN} font-semibold !text-red-600` : C_TBTN,
+							[armed ? "确认删除" : "删除"],
+							() => {
+								if (armedId !== idKey) {
+									armedId = idKey;
+									renderList();
+									setTimeout(() => armedId === idKey && ((armedId = ""), renderList()), 3500);
+									return;
+								}
+								armedId = "";
+								void api(itemUrl, "DELETE").then(
+									() => {
+										items = items.filter((r) => {
+											if (sid(r.objectId) === idKey)
+												return (count -= 1 + (r.children?.length ?? 0)), false;
+											if (r.children)
+												r.children = r.children.filter(
+													(c) => sid(c.objectId) !== idKey || (count--, false),
+												);
+											return true;
+										});
+										renderList();
+									},
+									() => setMsg("删除失败", 2),
+								);
+							},
+						),
+					]),
+				);
+			}
+
+			const body = h("div", "x-body mt-0.5 text-sm leading-relaxed wrap-anywhere");
+			const frag = doc.createDocumentFragment();
+			sanitize(parser.parseFromString(it.comment || "", "text/html").body, frag);
+			const replyTo = it.reply_user?.nick ?? it.at;
+			if (child && replyTo && !(frag.textContent ?? "").trimStart().startsWith(`@${replyTo}`)) {
+				const atEl = h("span", "text-accent mr-1 text-xs font-semibold", [`@${replyTo}`]);
+				if (frag.firstElementChild?.tagName === "P") frag.firstElementChild.prepend(atEl, " ");
+				else body.append(atEl);
+			}
+			body.append(frag);
+
+			const mkAct = (cls: string, label: string, d: string, n: number, fn: () => void) => {
+				const num = h("span", "x-anum empty:hidden", n > 0 ? [`${n}`] : undefined);
+				const b = mkBtn(
+					`x-act ${cls} text-muted ${C_IF} tabular-nums`,
+					[
+						h("span", "x-ico inline-flex size-7 items-center justify-center rounded-full", [
+							mkSvg(d),
+						]),
+						num,
+					],
+					fn,
+				);
+				attr(b, "aria-label", label);
+				return [b, num] as const;
+			};
+
+			const [replyBtn] = mkAct("x-act--r", "回复", P_REP, replies, () =>
+				setReply({ pid: it.objectId, rid: rootId, at: author }),
+			);
+			replyBtn.dataset.pid = idKey;
+
+			const setLikeUi = (on: boolean, n: number, persist = false) => {
+				it.like = n;
+				likeBtn.dataset.liked = on ? "1" : "";
+				attr(likeBtn, "aria-pressed", `${on}`);
+				lNum.textContent = n > 0 ? `${n}` : "";
+				if (persist) {
+					if (on) likedSet.add(idKey);
+					else likedSet.delete(idKey);
+					store(LIKE_K, [...likedSet].slice(-500));
+				}
+			};
+			const [likeBtn, lNum] = mkAct("x-act--l", "点赞", P_LIKE, 0, async () => {
+				if (likeBtn.disabled) return;
+				likeBtn.disabled = true;
+				const was = likedSet.has(idKey);
+				const next = !was;
+				const prevN = it.like ?? 0;
+				const nextN = Math.max(0, prevN + (next ? 1 : -1));
+				setLikeUi(next, nextN, true);
+				try {
+					await api(itemUrl, "PUT", { like: next });
+				} catch {
+					for (const r of items) {
+						if (sid(r.objectId) === idKey) r.like = prevN;
+						for (const c of r.children ?? []) if (sid(c.objectId) === idKey) c.like = prevN;
+					}
+					setLikeUi(was, prevN, true);
+					if (!likeBtn.isConnected) renderList();
+					setMsg("点赞操作失败", 2);
+				} finally {
+					likeBtn.disabled = false;
+				}
 			});
-		} catch {
-			// 后端连不上（如已关闭 Waline docker）→ 彻底移除，页面如同无评论功能
-			el.remove();
+			const initLikes = it.like ?? 0;
+			setLikeUi(likedSet.has(idKey), likedSet.has(idKey) ? Math.max(1, initLikes) : initLikes);
+
+			return h("article", `x-item ${C_UNIT} ${child ? "pt-2" : "pt-3.5"} pb-2 last:pb-3`, [
+				h("div", C_RAIL, [ava]),
+				h("div", "min-w-0", [
+					top,
+					body,
+					h("div", "mt-0.5 -ml-1.5 flex items-center gap-5", [replyBtn, likeBtn]),
+				]),
+			]);
+		};
+
+		const renderList = () => {
+			if (formEl.parentElement && formEl.parentElement !== dockEl) dockEl.append(formEl);
+			threadMap.clear();
+			countEl.textContent = count > 0 ? `${count}` : "";
+			countEl.hidden = count <= 0;
+			moreEl.hidden = page >= totalPages;
+			listEl.replaceChildren();
+			if (!items.length) {
+				listEl.append(h("p", "text-muted py-8 text-center text-sm", ["还没有回复，来聊聊吧"]));
+				replyTarget = null;
+				return syncForm();
+			}
+			const frag = doc.createDocumentFragment();
+			for (const root of items) {
+				const rk = sid(root.objectId);
+				const chs = root.children ?? [];
+				const thread = h("div", "x-thread border-b border-[var(--color-border)]", [
+					renderItem(root, root.objectId, false, chs.length),
+				]);
+				thread.dataset.rid = rk;
+				threadMap.set(rk, thread);
+
+				const exp = expandedSet.has(rk);
+				for (const ch of exp || chs.length <= 2 ? chs : chs.slice(0, 2)) {
+					const cid = sid(ch.objectId);
+					thread.append(
+						renderItem(ch, root.objectId, true, chs.filter((c) => sid(c.pid) === cid).length),
+					);
+				}
+				if (!exp && chs.length > 2) {
+					thread.append(
+						h("div", `${C_UNIT} items-center pt-2 pb-3`, [
+							h("div", C_RAIL, [mkSvg(P_DOTS, "x-dots text-muted opacity-75")]),
+							mkBtn(
+								"x-expand text-accent w-fit py-0.5 text-xs font-semibold hover:underline",
+								[`展开其余 ${chs.length - 2} 条回复`],
+								() => {
+									expandedSet.add(rk);
+									renderList();
+								},
+							),
+						]),
+					);
+				}
+				frag.append(thread);
+			}
+			listEl.append(frag);
+			syncForm();
+		};
+
+		sortsEl.onclick = (e) => {
+			const next = (e.target as HTMLElement).dataset.sort;
+			if (!next || next === sortBy) return;
+			const prev = sortBy;
+			const sync = (s: string) => {
+				sortBy = s;
+				for (const b of sortsEl.children) {
+					attr(b, "aria-pressed", `${(b as HTMLElement).dataset.sort === s}`);
+				}
+			};
+			sync(next);
+			void loadPage(1).then(renderList, () => {
+				sync(prev);
+				setMsg("排序切换失败", 2);
+			});
+		};
+
+		function renderAuth() {
+			authEl.replaceChildren();
+			if (!user.token) {
+				return authEl.append(
+					mkBtn(C_TBTN, ["账号登录"], () => {
+						const loginUrl = `${API}/ui/login?lng=zh-CN`;
+						const popup = open(loginUrl, "_blank", "width=760,height=600");
+						if (!popup) {
+							location.href = `${loginUrl}&redirect=${encodeURIComponent(location.href)}`;
+							return;
+						}
+						loginAc?.abort();
+						loginAc = new AbortController();
+						addEventListener(
+							"message",
+							(ev: MessageEvent) => {
+								const d = ev.data as { type?: string; data?: UserInfo } | null;
+								if (ev.origin !== API || d?.type !== "userInfo" || !d.data?.token) return;
+								loginAc?.abort();
+								popup.close();
+								user = store(USER_K, d.data) ?? d.data;
+								renderAuth();
+								syncPreview();
+								void loadPage(1).then(renderList, syncForm);
+							},
+							{ signal: loginAc.signal },
+						);
+					}),
+				);
+			}
+
+			const nick = user.display_name || "已登录";
+			const ava = h("span", "x-ava !size-6 !text-[11px]");
+			fillAvatar(ava, fixAvatar(user.avatar) || avatarByMail(user.email ?? ""), nick);
+			const chip = h("span", "text-accent-2 inline-flex items-center gap-1.5 text-xs font-semibold", [
+				ava,
+				h("span", "max-w-28 truncate", [nick]),
+			]);
+			if (isAdmin()) chip.append(mkVerified());
+			authEl.append(
+				chip,
+				...(isAdmin() ? [extLink(`${API}/ui`, C_TBTN, "管理后台 ↗")] : []),
+				mkBtn(C_TBTN, ["退出"], () => {
+					clearUser();
+					renderList();
+				}),
+			);
 		}
-	})();
+
+		const helpBtn = helpWrap.querySelector<HTMLButtonElement>(".x-q")!;
+		const setHelp = (on: boolean) => {
+			helpWrap.dataset.open = on ? "1" : "0";
+			attr(helpBtn, "aria-expanded", `${on}`);
+		};
+		helpBtn.onclick = (e) => {
+			e.stopPropagation();
+			setHelp(helpWrap.dataset.open !== "1");
+		};
+
+		for (const inp of [nickIn, mailIn, urlIn]) inp.oninput = syncMeta;
+		ta.onfocus = () => ((formOpen = true), syncForm());
+		ta.oninput = () => {
+			formOpen = true;
+			if (msgEl.dataset.err === "1") setMsg();
+			syncForm();
+		};
+
+		doc.addEventListener(
+			"click",
+			(e) => {
+				if (helpWrap.dataset.open === "1" && !helpWrap.contains(e.target as Node)) setHelp(false);
+				if (
+					formOpen &&
+					!replyTarget &&
+					!ta.value.trim() &&
+					!msgEl.textContent &&
+					!formEl.contains(e.target as Node)
+				) {
+					formOpen = false;
+					syncForm();
+				}
+			},
+			{ signal },
+		);
+		doc.addEventListener(
+			"keydown",
+			(e) => {
+				if (e.key !== "Escape") return;
+				if (helpWrap.dataset.open === "1") return setHelp(false);
+				if (replyTarget) setReply(null);
+				else if (formOpen && !ta.value.trim() && formEl.contains(doc.activeElement)) {
+					formOpen = false;
+					syncForm();
+					(doc.activeElement as HTMLElement | null)?.blur();
+				}
+			},
+			{ signal },
+		);
+
+		cancelReply.onclick = () => setReply(null);
+		ta.onkeydown = (e) => {
+			if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+				e.preventDefault();
+				formEl.requestSubmit();
+			}
+		};
+
+		formEl.onsubmit = async (e) => {
+			e.preventDefault();
+			formOpen = true;
+			syncForm();
+			setMsg();
+			const txt = ta.value.trim();
+			const [nick, mail, link] = user.token
+				? [user.display_name ?? "", user.email ?? "", user.url ?? ""]
+				: [
+						nickIn.value.trim(),
+						mailIn.value.trim(),
+						urlIn.value.trim().replace(/^(?!https?:\/\/)(.+)/i, "https://$1"),
+					];
+
+			if (!user.token) {
+				if (!nick || !MAIL_RE.test(mail)) {
+					setMsg(nick ? "请填写有效邮箱" : "请填写昵称", 1);
+					return (nick ? mailIn : nickIn).focus();
+				}
+				syncMeta();
+			}
+			if (!txt) {
+				setMsg("请填写回复内容", 1);
+				return ta.focus();
+			}
+
+			subEl.disabled = true;
+			subEl.textContent = "发送中…";
+			try {
+				const created = await api<CommentItem>("/api/comment?lang=zh-CN", "POST", {
+					comment: txt,
+					nick,
+					mail,
+					link,
+					url: location.pathname,
+					ua: navigator.userAgent,
+					...(replyTarget ?? {}),
+				});
+				ta.value = "";
+				const target = replyTarget;
+				replyTarget = null;
+				formOpen = false;
+				syncForm();
+
+				if (created.status === "waiting") {
+					formOpen = true;
+					syncForm();
+					return setMsg("回复已提交，审核通过后展示");
+				}
+				count++;
+				const parent = target && items.find((it) => sid(it.objectId) === sid(target.rid));
+				if (parent) {
+					(parent.children ??= []).push(created);
+					expandedSet.add(sid(target.rid));
+				} else {
+					const idx = items.findIndex((it) => !it.sticky);
+					items.splice(idx < 0 ? items.length : idx, 0, created);
+				}
+				renderList();
+			} catch (err) {
+				const m = err instanceof Error ? err.message.replace(/\s*[（(][^）)]*[）)]/g, "").trim() : "";
+				setMsg(m || "发送失败", 1);
+			} finally {
+				subEl.disabled = false;
+				subEl.textContent = "回复";
+			}
+		};
+
+		moreEl.onclick = () => {
+			if (page >= totalPages) return;
+			moreEl.disabled = true;
+			moreEl.textContent = "加载中…";
+			void loadPage(page + 1, false, true)
+				.then(renderList, () => setMsg("加载失败", 2))
+				.finally(() => {
+					moreEl.disabled = false;
+					moreEl.textContent = "展开更多回复";
+				});
+		};
+
+		renderAuth();
+		syncPreview();
+		renderList();
+		attr(host, "data-ready", "");
+		panel.hidden = false;
+	}
+
+	if (!customElements.get("xfz-comments")) {
+		customElements.define(
+			"xfz-comments",
+			class extends HTMLElement {
+				_c: (() => void) | undefined;
+				connectedCallback(): void {
+					if (this._c) return;
+					const ac = new AbortController();
+					const go = () => {
+						io?.disconnect();
+						void mountComments(this, ac.signal);
+					};
+					const io = /[?&]token=/.test(location.search)
+						? (go(), null)
+						: new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && go(), {
+								rootMargin: "360px 0px",
+							});
+					io?.observe(this);
+					this._c = () => {
+						io?.disconnect();
+						ac.abort();
+					};
+				}
+
+				disconnectedCallback(): void {
+					this._c?.();
+					this._c = undefined;
+				}
+			},
+		);
+	}
 </script>
 
 <style is:global>
-	/* 让 Waline 评论区融入博客「小饭桌」暖色系统，并自动跟随明暗主题：
-	   把 Waline 的颜色变量映射到博客现成的 theme-aware 变量即可，
-	   light/dark 由 --color-* 自身切换，无需为 Waline 单独写暗色。 */
-	#waline {
-		/* 主色 → 焦糖橙 accent */
-		--waline-theme-color: var(--color-accent);
-		--waline-active-color: color-mix(in oklch, var(--color-accent) 85%, var(--color-accent-2));
-		/* 文字 / 背景：融入页面、随明暗切换 */
-		--waline-color: var(--color-global-text);
-		--waline-bg-color: transparent;
-		--waline-bg-color-light: var(--color-surface);
-		--waline-bg-color-hover: color-mix(in oklch, var(--color-accent) 8%, transparent);
-		--waline-border-color: var(--color-border);
-		--waline-border: 1px solid var(--color-border);
-		/* 引用块 / 禁用态 / 底部信息栏 */
-		--waline-bq-color: color-mix(in oklch, var(--color-accent) 6%, var(--color-surface));
-		--waline-disable-bg-color: var(--color-surface);
-		--waline-disable-color: var(--color-muted);
-		--waline-info-bg-color: color-mix(in oklch, var(--color-surface) 70%, transparent);
-		--waline-info-color: var(--color-muted);
-		/* 徽章用强调色，替掉默认的蓝 */
-		--waline-badge-color: var(--color-accent);
-		/* 字体跟随博客（霞鹜文楷） */
-		font-family: var(--font-family-sans);
+	.x-root {
+		--x-ava: 2.5rem;
 	}
-
-	/* 输入框聚焦：暖色描边 + 柔光环，呼应博客交互风格 */
-	#waline .wl-editor:focus,
-	#waline .wl-input:focus {
-		border-color: color-mix(in oklch, var(--color-accent) 45%, var(--color-border));
-		box-shadow: 0 0 0 3px color-mix(in oklch, var(--color-accent) 12%, transparent);
+	@media (max-width: 639px) {
+		.x-root {
+			--x-ava: 2.25rem;
+		}
 	}
-
-	/* 主发送按钮：实心焦糖橙，对齐博客 .btn--primary */
-	#waline .wl-btn.primary {
-		color: var(--color-global-bg);
-		background: var(--color-accent);
-		border-color: var(--color-accent);
+	.x-root [hidden] {
+		display: none !important;
 	}
-	#waline .wl-btn.primary:hover {
-		background: color-mix(in oklch, var(--color-accent) 88%, black);
-		border-color: color-mix(in oklch, var(--color-accent) 88%, black);
+	.x-root button:not(:disabled) {
+		cursor: pointer;
+	}
+	.x-root svg {
+		width: 1rem;
+		height: 1rem;
+		flex: none;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.85;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.x-root .x-dots {
+		stroke-width: 4.2;
+	}
+	.x-root :is(.x-vsvg, .x-pinsvg) {
+		fill: currentColor;
+		fill-rule: evenodd;
+		stroke: none;
+	}
+	.x-ava {
+		position: relative;
+		z-index: 2;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		flex: none;
+		width: var(--x-ava);
+		height: var(--x-ava);
+		border-radius: 999px;
+		overflow: hidden;
+		background: var(--color-accent-soft);
+		color: var(--color-accent);
+		font-size: 0.88rem;
+		font-weight: 700;
+		line-height: 1;
+		user-select: none;
+	}
+	@media (hover: hover) and (min-width: 640px) {
+		.x-item {
+			margin-inline: -0.65rem;
+			padding-inline: 0.65rem;
+			border-radius: 0.45rem;
+		}
+		.x-item:hover {
+			background: color-mix(in oklch, var(--color-global-text) 2.8%, transparent);
+		}
+	}
+	.x-thread > .x-unit:not(:last-child) > .x-rail::after {
+		content: "";
+		position: relative;
+		z-index: 1;
+		width: 2px;
+		flex: 1;
+		min-height: 0.5rem;
+		margin: 4px 0 calc(-1rem + 4px);
+		border-radius: 1px;
+		background: var(--color-border);
+	}
+	.x-act--r[data-active="1"],
+	.x-handle:hover {
+		color: var(--color-accent);
+	}
+	.x-body > * + * {
+		margin-top: 0.3rem;
+	}
+	.x-body :is(ul, ol) {
+		padding-inline-start: 1.2rem;
+	}
+	.x-body a {
+		color: var(--color-link);
+		text-decoration: underline;
+	}
+	.x-body :not(pre) > code {
+		padding: 0.1em 0.35em;
+		border-radius: 0.3rem;
+		background: var(--color-surface);
+		font-size: 0.85em;
+	}
+	.x-body pre {
+		padding: 0.55rem 0.7rem;
+		border: 1px solid var(--color-border);
+		border-radius: 0.35rem;
+		background: var(--color-surface);
+		overflow-x: auto;
+	}
+	.x-body blockquote {
+		padding-inline-start: 0.7rem;
+		border-inline-start: 2px solid var(--color-accent);
+		color: var(--color-muted);
+	}
+	.x-act--l[data-liked="1"] {
+		color: oklch(62% 0.19 22);
+	}
+	.x-act--l[data-liked="1"] .x-ico svg {
+		fill: currentColor;
+	}
+	@media (hover: hover) {
+		.x-act--r:hover {
+			color: var(--color-accent);
+		}
+		.x-act--r:hover .x-ico {
+			background: var(--color-accent-soft);
+		}
+		.x-act--l:hover {
+			color: oklch(62% 0.19 22);
+		}
+		.x-act--l:hover .x-ico {
+			background: oklch(62% 0.19 22 / 0.12);
+		}
 	}
 </style>

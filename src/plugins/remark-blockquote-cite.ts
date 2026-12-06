@@ -19,9 +19,9 @@ export const remarkBlockquoteCite: Plugin<[], Root> = () => (tree) => {
 	visit(tree, "blockquote", (node) => {
 		if (node.children.length < 2) return; // 至少「引文段 + 出处段」
 		const last = node.children[node.children.length - 1];
-		if (!last || last.type !== "paragraph") return;
+		if (last?.type !== "paragraph") return;
 		const firstText = (last as Paragraph).children[0];
-		if (!firstText || firstText.type !== "text") return;
+		if (firstText?.type !== "text") return;
 		if (!CITE_RE.test((firstText as Text).value)) return;
 		last.data = { ...(last.data ?? {}), hName: "cite" };
 	});

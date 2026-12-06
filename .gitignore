@@ -31,3 +31,4 @@ src/assets/lxgw-wenkai-lite-*.ttf
 .claude/settings.local.json
 .codex-dev-server-*.log
 .codex-dev-server-*.err.log
+__pycache__/

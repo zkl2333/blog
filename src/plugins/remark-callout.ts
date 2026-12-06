@@ -54,7 +54,7 @@ export const remarkCallout: Plugin<[], Root> = () => (tree) => {
 		if (!parent || index === undefined) return;
 
 		const firstPara = node.children[0];
-		if (!firstPara || firstPara.type !== "paragraph") return;
+		if (firstPara?.type !== "paragraph") return;
 		const kids = (firstPara as Paragraph).children;
 		const first = kids[0];
 

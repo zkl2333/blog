@@ -101,17 +101,11 @@ export function getUniqueTagsWithCount(posts: CollectionEntry<"post">[]): [strin
 // ─── 分类 helpers ────────────────────────────────────────
 /** 所有非空分类（去重） */
 export function getUniqueCategories(posts: CollectionEntry<"post">[]): string[] {
-	return [
-		...new Set(
-			posts.map((p) => p.data.category).filter((c): c is string => Boolean(c)),
-		),
-	];
+	return [...new Set(posts.map((p) => p.data.category).filter((c): c is string => Boolean(c)))];
 }
 
 /** [[categoryName, count], ...]，按文章数降序 */
-export function getUniqueCategoriesWithCount(
-	posts: CollectionEntry<"post">[],
-): [string, number][] {
+export function getUniqueCategoriesWithCount(posts: CollectionEntry<"post">[]): [string, number][] {
 	const map = new Map<string, number>();
 	for (const p of posts) {
 		const c = p.data.category;

@@ -28,7 +28,7 @@ jobs:
       - name: 配置 Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: "pnpm"
 
       - name: 恢复 OG 字体缓存
@@ -43,14 +43,11 @@ jobs:
       - name: 下载 OG 字体
         run: pnpm download:og-fonts
 
-      - name: 运行 Astro 检查
-        run: pnpm astro check
+      - name: 运行静态检查
+        run: pnpm check
 
       - name: 构建站点
         run: pnpm build
-        env:
-          WEBMENTION_API_KEY: ${{ secrets.WEBMENTION_API_KEY }}
-          WEBMENTION_URL: https://webmention.io/blog.zkl2333.com/webmention
 
       - name: 上传 dist 构建产物
         if: github.event_name != 'pull_request'
