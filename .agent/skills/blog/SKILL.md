@@ -29,6 +29,7 @@ description: Write personal blog posts for the user's Astro blog (git repo zkl23
 - **技术细节是 cool 的装饰** — 出场是为了让读者觉得"这人挺懂"，不是为了让读者学懂
 - **AI 参与度潜移默化，不再专门点破**（2026-06 起）— 不写「这篇博客是 Claude 写的」式声明段，description 里的点破句也去掉；参与从叙事里自己冒出来（「Claude 算完账说」「它对着原理图说」）。但依旧不许假装 AI 没参与
 - **轻小说体是招牌体裁之一**（2026-06 起，用户：「我太喜欢这种风格了」）— 排障记 / 翻案记 / 连锁暴走类素材优先考虑，详见 [references/light-novel.md](references/light-novel.md)；思辨 / 挽歌类题材别硬套
+- **对话故事体是另一招牌体裁**（2026-12 起）— 自己做 App / 做工具 / 跨界折腾类素材优先考虑：拆掉施工日志、日期考勤与结项报告外壳，用短段口语和阶梯升番一口气聊故事，详见 [references/story-essay.md](references/story-essay.md)
 
 详见 [references/voice.md](references/voice.md)。
 
@@ -174,6 +175,9 @@ feat: 新增 <topic> 探索博客
 13. ❌ 开头用「[上一篇](…)……」回扣当模板 — 连着几篇都这么开 = AI 味（2026-06 用户点名）。默认冷开场直接进事件，系列链接织进正文自然回环处（「眼熟吗。云模块那篇翻的也是这个跟头」）
 14. ❌ 结尾硬塞制作花絮 / meta 交代（「这次连采访都没有……」被打回：生硬、破坏阅读体验）— 结尾停在内容本身，戛然而止
 15. ❌ 段尾金句腔对仗收束 + 工程化反讽（「这是 X，却不是 Y——…被我亲手毙了」）— 详见 voice.md 被否构造表新增两行
+16. ❌ 把做产品写成施工流水账或结项报告（按月报提交次数、开头 `<Lead>` 剧透全部结果、用清单给功能报菜名、写「第一棒/第二棒」论文分节）— 改走 [references/story-essay.md](references/story-essay.md)
+17. ❌ 替用户脑补未经证实的动机或状态（把「自用够了」写成「半成品 / 扔抽屉」，把「早就上架了」写成「压根没想发给别人」）— 拿不准就核查 git / 上架记录或直问
+18. ❌ 文末下载链接和说明糊成一整行大段 — 拆成短段 + 简洁入口列表
 
 ## 博客仓库（项目级 skill，无需再定位）
 
@@ -199,4 +203,5 @@ feat: 新增 <topic> 探索博客
 - [references/frontmatter.md](references/frontmatter.md) — Astro content schema
 - [references/images.md](references/images.md) — 封面图 + 内联图处理
 - [references/light-novel.md](references/light-novel.md) — 轻小说体指南（何时用、装置库、底线）
+- [references/story-essay.md](references/story-essay.md) — 对话故事体指南（去流水账、短段口语、升番节奏、四步自检）
 - [references/self-evolution.md](references/self-evolution.md) — 自我进化机制（每次写完反思 → 提案改 skill）
