@@ -16,6 +16,24 @@ export const ModelBrief = ({ en, children }) => (
 	</div>
 );
 
+export const PairGrid = ({ children }) => (
+	<div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "1rem", margin: "1.5rem 0 1.8rem" }}>{children}</div>
+);
+
+export const PairCard = ({ title, children }) => (
+	<div style={{ padding: "1.1rem 1.25rem", background: "var(--color-surface)", border: "1px solid var(--color-border)", borderRadius: "0.5rem" }}>
+		<div style={{ marginBottom: "0.75rem", paddingBottom: "0.55rem", borderBottom: "1px solid var(--color-border)", fontSize: "0.98rem", fontWeight: 600, color: "var(--color-accent)" }}>{title}</div>
+		<div style={{ fontSize: "0.94rem", lineHeight: 1.75 }}>{children}</div>
+	</div>
+);
+
+export const OrderRow = ({ step, tone = "first", children }) => (
+	<div style={{ display: "flex", alignItems: "baseline", gap: "0.55rem", marginTop: tone === "second" ? "0.65rem" : 0 }}>
+		<span style={{ flexShrink: 0, padding: "0.08rem 0.48rem", borderRadius: "0.25rem", fontFamily: "var(--font-family-mono)", fontSize: "0.72rem", fontWeight: 600, background: tone === "second" ? "color-mix(in oklch, var(--color-accent) 14%, transparent)" : "color-mix(in oklch, var(--color-accent-2) 10%, transparent)", color: tone === "second" ? "var(--color-accent)" : "var(--color-accent-2)" }}>{step}</span>
+		<span>{children}</span>
+	</div>
+);
+
 平时拉着 AI 写项目，很容易撞见一种割裂感。
 
 刚起步那十几分钟确实痛快。丢过去几句需求，能点能看的页面和接口转眼就跑通了，改几个样式也听话得很。往后多迭代几轮，代码库就会迅速变粘稠，改一个边角逻辑要同时翻好几个文件，刚按住一个报错旁边又冒出两条新坑，到最后连 AI 自己读完上下文都开始答非所问。
@@ -207,22 +225,16 @@ AI 写起胶水代码来零阻力，动不动顺手帮你封三层工厂模式�
 
 半夜把人叫醒的线上故障，一阶看着往往特漂亮。下面最常见的两类改动，都是眼前一爽、后头要命的典型。
 
-<Vs>
-<Side role="查询慢加缓存">
-
-- 一阶见效快，接口延迟立马从几百毫秒掉到几毫秒
-- 二阶麻烦随之而来，数据更新后缓存没跟着清导致两边打架
-- 一批热点缓存刚好同时过期时，请求全砸回去直接打趴数据库
-
-</Side>
-<Side role="偶发超时加自动重试">
-
-- 一阶数据好看，监控面板上的请求成功率立刻抬了一截
-- 二阶遇到上游服务刚有点喘不过气，所有客户端一起疯狂重试
-- 瞬间翻倍的请求量会把本来缓口气就能恢复的服务彻底压死
-
-</Side>
-</Vs>
+<PairGrid>
+<PairCard title="查询慢加缓存">
+<OrderRow step="一阶">接口延迟立马从几百毫秒掉到几毫秒，眼前立竿见影。</OrderRow>
+<OrderRow step="二阶" tone="second">数据更新后缓存没跟着清导致两边打架；一批热点缓存同时过期时，请求全砸回去直接打趴数据库。</OrderRow>
+</PairCard>
+<PairCard title="偶发超时加自动重试">
+<OrderRow step="一阶">监控面板上的请求成功率立刻抬了一截，报表变得很好看。</OrderRow>
+<OrderRow step="二阶" tone="second">上游服务刚有点喘不过气，所有客户端一起疯狂重试，翻倍的请求量把本来缓口气就能恢复的服务彻底压死。</OrderRow>
+</PairCard>
+</PairGrid>
 
 AI 很擅长掏立竿见影的一阶补丁，系统长期跑下去扛着的全是二阶后果。
 
@@ -269,22 +281,22 @@ AI 很擅长掏立竿见影的一阶补丁，系统长期跑下去扛着的全�
 
 Eric Evans 在 2003 年写了本《领域驱动设计》，英文缩写常听人叫 DDD。书里后面带了不少战术名词，刚开始不用急着全背，抓住下面两样最耐用的骨架就够用很久。
 
-<Vs>
-<Side role="统一语言 · 拒绝名词漂移">
+<PairGrid>
+<PairCard title="统一语言 · 拒绝名词漂移">
 
 - 聊天、文档和代码里，同一个业务概念老老实实叫同一个名字
 - 业务口头上叫「订阅」，代码里就别一会儿写成 `vip`、一会儿又换成 `plan`
 - 名词来回漂移不光自己看着发懵，也会把读上下文的 AI 带到沟里
 
-</Side>
-<Side role="限界上下文 · 同名不同地盘">
+</PairCard>
+<PairCard title="限界上下文 · 同名不同地盘">
 
 - 同一个「商品」，展示页认主图和文案，仓库认重量和货架号
 - 历史订单里留的则是下单那一秒锁死的成交价，绝不能随原商品改价跟着变
 - 把地盘划干净，调整仓库盘点逻辑才不会莫名改坏历史订单金额
 
-</Side>
-</Vs>
+</PairCard>
+</PairGrid>
 
 <Aside title="AI 写码现场 · 天然的上下文隔离框">
 
