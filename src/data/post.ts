@@ -20,8 +20,7 @@ const postImageModules = import.meta.glob<{ default: ImageMetadata }>(
 const FIRST_MD_IMAGE = /!\[([^\]]*)\]\(\s*([^)\s]+)(?:\s+"[^"]*")?\s*\)/;
 
 export type EffectiveCover =
-	| { kind: "local"; alt: string; src: ImageMetadata }
-	| { kind: "remote"; alt: string; src: string };
+	{ kind: "local"; alt: string; src: ImageMetadata } | { kind: "remote"; alt: string; src: string };
 
 export function getEffectiveCover(post: CollectionEntry<"post">): EffectiveCover | null {
 	// 1. frontmatter 显式覆盖优先

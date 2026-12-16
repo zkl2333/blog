@@ -1,6 +1,6 @@
 import fs from "node:fs";
 // Rehype plugins
-import { rehypeHeadingIds } from "@astrojs/markdown-remark";
+import { rehypeHeadingIds, unified } from "@astrojs/markdown-remark";
 import mdx from "@astrojs/mdx";
 import sitemap from "@astrojs/sitemap";
 import tailwind from "@tailwindcss/vite";
@@ -71,32 +71,34 @@ export default defineConfig({
 		}),
 	],
 	markdown: {
-		rehypePlugins: [
-			rehypeHeadingIds,
-			[rehypeAutolinkHeadings, { behavior: "wrap", properties: { className: ["not-prose"] } }],
-			[
-				rehypeExternalLinks,
-				{
-					rel: ["noreferrer", "noopener"],
-					target: "_blank",
-				},
+		processor: unified({
+			rehypePlugins: [
+				rehypeHeadingIds,
+				[rehypeAutolinkHeadings, { behavior: "wrap", properties: { className: ["not-prose"] } }],
+				[
+					rehypeExternalLinks,
+					{
+						rel: ["noreferrer", "noopener"],
+						target: "_blank",
+					},
+				],
+				rehypeUnwrapImages,
+				[rehypeMermaid, { strategy: "pre-mermaid" }],
 			],
-			rehypeUnwrapImages,
-			[rehypeMermaid, { strategy: "pre-mermaid" }],
-		],
-		remarkPlugins: [
-			remarkReadingTime,
-			remarkDirective,
-			remarkGithubCard,
-			remarkAdmonitions,
-			remarkCallout,
-			remarkBlockquoteCite,
-		],
-		remarkRehype: {
-			footnoteLabelProperties: {
-				className: [""],
+			remarkPlugins: [
+				remarkReadingTime,
+				remarkDirective,
+				remarkGithubCard,
+				remarkAdmonitions,
+				remarkCallout,
+				remarkBlockquoteCite,
+			],
+			remarkRehype: {
+				footnoteLabelProperties: {
+					className: [""],
+				},
 			},
-		},
+		}),
 	},
 	vite: {
 		optimizeDeps: {
