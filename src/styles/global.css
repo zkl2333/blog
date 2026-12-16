@@ -146,10 +146,6 @@
 		word-break: auto-phrase;
 	}
 
-	@view-transition {
-		navigation: auto;
-	}
-
 	/* Astro image responsive styles, modified from -> https://docs.astro.build/en/guides/images/#responsive-image-styles */
 	:where([data-astro-image]) {
 		object-fit: var(--fit);
@@ -944,6 +940,8 @@
 		background: color-mix(in oklch, var(--color-accent) 12%, transparent);
 	}
 	.dish-card__title {
+		width: fit-content;
+		max-width: 100%;
 		font-size: 1.05rem;
 		font-weight: 700;
 		line-height: 1.5;
@@ -1734,6 +1732,8 @@
 	}
 	.post-title {
 		@apply text-accent-2;
+		width: fit-content;
+		max-width: 100%;
 		font-size: clamp(1.6rem, 1.2rem + 1.6vw, 2.25rem);
 		font-weight: 700;
 		line-height: 1.3;
@@ -2013,5 +2013,62 @@ html :where(.prose) {
 	:where(pre.mermaid svg .edgeLabel rect) {
 		/* biome-ignore lint/complexity/noImportantStyles: Mermaid SVG uses inline styles */
 		fill: var(--color-surface) !important;
+	}
+}
+
+/* —— 跨文档共享元素转场动画（固定名称按需动态挂载）—— */
+::view-transition-old(root),
+::view-transition-new(root) {
+	animation-duration: 220ms;
+	animation-timing-function: ease;
+}
+
+::view-transition-group(post-cover),
+::view-transition-group(post-title) {
+	animation-duration: 300ms;
+	animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-group(post-cover) {
+	z-index: 1;
+}
+
+::view-transition-group(post-title) {
+	z-index: 2;
+}
+
+::view-transition-image-pair(post-cover) {
+	overflow: clip;
+	border-radius: 0.5rem;
+}
+
+::view-transition-old(post-cover),
+::view-transition-new(post-cover) {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	animation-duration: 300ms;
+	animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-image-pair(post-title) {
+	overflow: clip;
+}
+
+::view-transition-old(post-title),
+::view-transition-new(post-title) {
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+	object-position: left top;
+	animation-duration: 300ms;
+	animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	::view-transition-group(*),
+	::view-transition-old(*),
+	::view-transition-new(*) {
+		animation-duration: 0.001ms;
 	}
 }

@@ -9,9 +9,10 @@ type Props<Tag extends HTMLTag> = Polymorphic<{ as: Tag }> & {
 	post: CollectionEntry<"post">;
 	withDesc?: boolean;
 	vertical?: boolean;
+	transition?: boolean;
 };
 
-const { as: Tag = "h3", post, withDesc = false, vertical = false } = Astro.props;
+const { as: Tag = "h3", post, withDesc = false, vertical = false, transition = true } = Astro.props;
 const cover = getEffectiveCover(post);
 const tags = post.data.tags?.slice(0, 5) ?? [];
 const coverW = vertical ? 480 : 240;
@@ -25,10 +26,16 @@ const cls = [
 	.join(" ");
 ---
 
-<article class={cls}>
+<article class={cls} data-vt-post={transition ? post.id : undefined}>
 	{
 		cover && (
-			<a class="dish-card__cover" href={`/posts/${post.id}/`} tabindex="-1" aria-hidden="true">
+			<a
+				class="dish-card__cover"
+				href={`/posts/${post.id}/`}
+				tabindex="-1"
+				aria-hidden="true"
+				data-vt-cover={transition ? "" : undefined}
+			>
 				{cover.kind === "local" ? (
 					<Image alt={cover.alt} src={cover.src} width={coverW} height={coverH} />
 				) : (
@@ -54,7 +61,7 @@ const cls = [
 			{post.data.draft && <span class="dish-card__tag dish-card__tag--draft">draft</span>}
 			{post.data.pinned && <span class="dish-card__tag dish-card__tag--pin">★ pin</span>}
 		</div>
-		<Tag class="dish-card__title">
+		<Tag class="dish-card__title" data-vt-title={transition ? "" : undefined}>
 			<a class="dish-card__link" href={`/posts/${post.id}/`}>{post.data.title}</a>
 		</Tag>
 		{withDesc && post.data.description && <p class="dish-card__desc">{post.data.description}</p>}

@@ -13,6 +13,89 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 const socialImageURL = new URL(ogImage ? ogImage : "/social-card.png", Astro.url).href;
 ---
 
+<style is:inline>
+	@view-transition {
+		navigation: auto;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		@view-transition {
+			navigation: none;
+		}
+	}
+</style>
+
+<script is:inline>
+	(() => {
+		const VT_NAMES = [
+			["cover", "post-cover"],
+			["title", "post-title"],
+		];
+
+		function getPostSlug(rawUrl) {
+			if (!rawUrl) return null;
+			try {
+				const { pathname } = new URL(rawUrl, location.href);
+				const match = pathname.match(/^\/posts\/([^/]+)\/?$/);
+				if (!match) return null;
+				const slug = decodeURIComponent(match[1]);
+				// 排除纯数字分页路径（如 /posts/2/、/posts/3/），保留三位以上旧文章数字 ID
+				if (/^\d{1,2}$/.test(slug)) return null;
+				return slug;
+			} catch {
+				return null;
+			}
+		}
+
+		function getSinglePostSlug(activation) {
+			const fromSlug = getPostSlug(activation?.from?.url);
+			const entrySlug = getPostSlug(activation?.entry?.url);
+			if (Boolean(fromSlug) === Boolean(entrySlug)) return null;
+			return fromSlug || entrySlug;
+		}
+
+		function clearVtNames() {
+			for (const el of document.querySelectorAll("[data-vt-cover], [data-vt-title]")) {
+				if (el instanceof HTMLElement && el.style.viewTransitionName) {
+					el.style.removeProperty("view-transition-name");
+				}
+			}
+		}
+
+		function applyVtNames(slug) {
+			clearVtNames();
+			if (!slug) return;
+			const escaped = CSS.escape(slug);
+			const postRoot = document.querySelector(`[data-vt-post="${escaped}"]`);
+			for (const [kind, vtName] of VT_NAMES) {
+				const el = postRoot
+					? postRoot.querySelector(`[data-vt-${kind}]`)
+					: document.querySelector(`[data-vt-${kind}="${escaped}"]`);
+				if (el instanceof HTMLElement) {
+					el.style.viewTransitionName = vtName;
+				}
+			}
+		}
+
+		window.addEventListener("pageswap", (e) => {
+			if (!e.viewTransition) return;
+			applyVtNames(getSinglePostSlug(e.activation ?? window.navigation?.activation));
+		});
+
+		window.addEventListener("pagereveal", (e) => {
+			if (!e.viewTransition) {
+				clearVtNames();
+				return;
+			}
+			applyVtNames(getSinglePostSlug(window.navigation?.activation));
+			e.viewTransition.finished.then(clearVtNames, clearVtNames);
+		});
+
+		window.addEventListener("pageshow", (e) => {
+			if (e.persisted) clearVtNames();
+		});
+	})();
+</script>
+
 <meta charset="utf-8" />
 <meta content="width=device-width, initial-scale=1.0" name="viewport" />
 <title>{siteTitle}</title>

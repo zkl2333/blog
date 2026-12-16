@@ -22,7 +22,7 @@ const dateTimeOptions: Intl.DateTimeFormatOptions = {
 };
 ---
 
-<h1 class="post-title">
+<h1 class="post-title" data-vt-title={content.id}>
 	{data.title}
 </h1>
 
@@ -78,7 +78,7 @@ const dateTimeOptions: Intl.DateTimeFormatOptions = {
 
 {
 	cover && (
-		<div class="post-cover">
+		<div class="post-cover" data-vt-cover={content.id}>
 			{cover.kind === "local" ? (
 				<Image
 					alt={cover.alt}
