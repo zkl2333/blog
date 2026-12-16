@@ -37,22 +37,140 @@ const {
 		<Footer />
 		<script is:inline type="speculationrules">
 			{
-				"prefetch": [
-					{
-						"where": {
-							"href_matches": "/*"
-						},
-						"eagerness": "immediate"
-					}
-				],
 				"prerender": [
 					{
 						"where": {
-							"href_matches": "/*"
+							"and": [
+								{ "href_matches": "/posts/*" },
+								{ "not": { "href_matches": "/*.*" } },
+								{
+									"not": {
+										"selector_matches": "[data-no-prefetch], [data-astro-prefetch='false'], [target]:not([target='_self']), [download]"
+									}
+								}
+							]
+						},
+						"eagerness": "moderate"
+					}
+				],
+				"prefetch": [
+					{
+						"where": {
+							"and": [
+								{ "href_matches": "/*" },
+								{
+									"not": {
+										"href_matches": ["/rss.xml", "/notes/rss.xml", "/sitemap*", "/*.*"]
+									}
+								},
+								{
+									"not": {
+										"selector_matches": "[data-no-prefetch], [data-astro-prefetch='false'], [target]:not([target='_self']), [download]"
+									}
+								}
+							]
 						},
 						"eagerness": "moderate"
 					}
 				]
+			}
+		</script>
+		<script>
+			import { prefetch } from "astro:prefetch";
+
+			// Chromium 系由上方原生 Speculation Rules 接管；仅在不支持时启用 Astro prefetch 降级，避免双发
+			if (!HTMLScriptElement.supports?.("speculationrules")) {
+				const NON_HTML_EXT_RE = /\.[a-z0-9]+$/i;
+				const HOVER_DELAY_MS = 80;
+				let activeAnchor: HTMLAnchorElement | null = null;
+				let hoverTimer: number | undefined;
+
+				const findAnchor = (target: EventTarget | null): HTMLAnchorElement | null =>
+					target instanceof Element ? target.closest<HTMLAnchorElement>("a") : null;
+
+				const isExcludedUrl = (rawHref: string): boolean => {
+					if (!rawHref) return true;
+					try {
+						const url = new URL(rawHref, location.href);
+						if (url.protocol !== "http:" && url.protocol !== "https:") return true;
+						if (url.origin !== location.origin) return true;
+						if (url.pathname === location.pathname && url.search === location.search) return true;
+						if (url.pathname === "/rss.xml" || url.pathname === "/notes/rss.xml") return true;
+						if (url.pathname.startsWith("/sitemap")) return true;
+						if (NON_HTML_EXT_RE.test(url.pathname) && !/\.html?$/i.test(url.pathname)) return true;
+						return false;
+					} catch {
+						return true;
+					}
+				};
+
+				const shouldPrefetchAnchor = (anchor: HTMLAnchorElement): boolean => {
+					if (anchor.hasAttribute("data-no-prefetch")) return false;
+					if (anchor.dataset.astroPrefetch === "false") return false;
+					if (anchor.hasAttribute("download")) return false;
+					if (anchor.target && anchor.target !== "_self") return false;
+					return !isExcludedUrl(anchor.getAttribute("href") ?? "");
+				};
+
+				const clearHoverTimer = () => {
+					if (hoverTimer !== undefined) {
+						window.clearTimeout(hoverTimer);
+						hoverTimer = undefined;
+					}
+				};
+
+				const schedulePrefetch = (anchor: HTMLAnchorElement) => {
+					clearHoverTimer();
+					if (!shouldPrefetchAnchor(anchor)) return;
+					hoverTimer = window.setTimeout(() => {
+						hoverTimer = undefined;
+						prefetch(anchor.href);
+					}, HOVER_DELAY_MS);
+				};
+
+				const handleLeave = (event: MouseEvent | FocusEvent) => {
+					if (!activeAnchor) return;
+					if (findAnchor(event.relatedTarget) === activeAnchor) return;
+					activeAnchor = null;
+					clearHoverTimer();
+				};
+
+				document.addEventListener(
+					"mouseover",
+					(event) => {
+						const anchor = findAnchor(event.target);
+						if (!anchor || anchor === activeAnchor) return;
+						activeAnchor = anchor;
+						schedulePrefetch(anchor);
+					},
+					{ passive: true },
+				);
+
+				document.addEventListener("mouseout", handleLeave, { passive: true });
+
+				document.addEventListener(
+					"focusin",
+					(event) => {
+						const anchor = findAnchor(event.target);
+						if (!anchor || anchor === activeAnchor) return;
+						activeAnchor = anchor;
+						schedulePrefetch(anchor);
+					},
+					{ passive: true },
+				);
+
+				document.addEventListener("focusout", handleLeave, { passive: true });
+
+				document.addEventListener(
+					"touchstart",
+					(event) => {
+						const anchor = findAnchor(event.target);
+						if (anchor && shouldPrefetchAnchor(anchor)) {
+							prefetch(anchor.href);
+						}
+					},
+					{ passive: true },
+				);
 			}
 		</script>
 	</body>
