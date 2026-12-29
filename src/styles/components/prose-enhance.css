@@ -2,7 +2,7 @@
  * 全局正文精修（所有文章自动生效，无需任何开关 / frontmatter）
  *
  * 在博客原有「奶油米白 + 霞鹜文楷」暖色气质上，叠加一层「编辑 / 杂志感」：
- * 首字下沉、标题层次与分隔、引文、列表标记、表格、行内代码、图片图注，
+ * 标题层次与分隔、引文、列表标记、表格、行内代码、图片图注，
  * 外加全站 grain 质感。配色全部复用主题变量，亮 / 暗自动适配。
  *
  * 选择器特意「不包 @layer」——优先级高于 typography 插件的 :where() 默认值，
@@ -21,15 +21,6 @@
 }
 .prose hr {
 	margin-block: calc(var(--prose-block-gap) * 1.4);
-}
-
-/* —— 首段首字：行内放大 + accent 上色（仿海报稿，不 float 下沉，中文也稳）—— */
-.prose > p:first-of-type::first-letter {
-	font-size: 1.85em;
-	font-weight: 600;
-	line-height: 1;
-	color: var(--color-accent);
-	margin-inline-end: 0.04em;
 }
 
 /* —— 标题：加大字号对比 + 分隔呼吸（章节层级，非海报巨字）—— */
